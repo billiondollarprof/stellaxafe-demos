@@ -1,0 +1,12 @@
+{
+  "name": "stellaxafe-demos",
+  "private": true,
+  "type": "module",
+  "description": "Hospital demos for StellaXafe: one Cloudflare Worker, one Neon database per hospital.",
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.1"
+  }
+}

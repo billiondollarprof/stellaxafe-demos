@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# =============================================================================
+# apps/mascap-app/db/build.sh: builds (or rebuilds) one hospital demo database
+# on Neon, or on any PostgreSQL.
+#
+# Why: request 262 and 266 (Anthony, 2026-11-28/29). The demo app runs on the
+# StellaXafe Cloudflare Worker with a Neon database behind it (no Supabase).
+# This script drops the demo's database, creates it again, loads the stand-in
+# for Supabase's sign in tables and roles (shim.sql), then every Rhema
+# migration, then the made up data (../seed). Run nightly by
+# .github/workflows/neon-build.yml so "today" is always today.
+#
+# Usage: db/build.sh <direct admin connection url> <database name>
+#   "direct" = the Neon address WITHOUT -pooler (the pooled address cannot
+#   keep one session, which the made up data needs).
+#
+# Never: run against a database that holds anything real. It drops <database
+# name> first.
+# =============================================================================
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ADMIN_URL="${1:?Give the direct connection url}"
+DB="${2:?Give the database name}"
+[[ "$DB" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "Database name: lower case letters, numbers and _"; exit 2; }
+
+# The same address, pointing at the demo's own database.
+DB_URL="$(python3 - "$ADMIN_URL" "$DB" <<'PY'
+import sys
+from urllib.parse import urlsplit, urlunsplit
+parts = urlsplit(sys.argv[1])
+print(urlunsplit((parts.scheme, parts.netloc, '/' + sys.argv[2], parts.query, '')))
+PY
+)"
+
+run() { psql "$1" -v ON_ERROR_STOP=1 -q -o /dev/null -f "$2"; }
+
+echo "== Dropping and creating $DB"
+psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -q -c "drop database if exists \"$DB\" with (force)" -c "create database \"$DB\""
+
+echo "== Stand-in for Supabase's roles and sign in tables"
+run "$DB_URL" "$HERE/shim.sql"
+# The connecting person may act as the three roles the app's rules use.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "grant anon, authenticated, service_role to current_user"
+
+echo "== Migrations"
+for file in "$HERE"/migrations/*.sql; do run "$DB_URL" "$file"; done
+
+echo "== Made up data"
+for file in "$HERE"/../seed/*.sql; do run "$DB_URL" "$file"; done
+
+psql "$DB_URL" -v ON_ERROR_STOP=1 -At -c "select 'patients: ' || count(*) from public.patients" -c "select 'staff: ' || count(*) from public.staff"
+echo "== Done: $DB"

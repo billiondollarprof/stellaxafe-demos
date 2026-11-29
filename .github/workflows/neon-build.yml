@@ -1,0 +1,50 @@
+# neon-build.yml: build (or rebuild) a hospital demo's database on Neon.
+#
+# Why: Anthony, 2026-11-29: the demo apps run on the StellaXafe Worker with a
+# Neon database behind them (no Supabase). This drops the demo's database,
+# creates it again with every Rhema migration and the made up data, so the
+# dates are fresh ("today" is always today) and whatever visitors changed is
+# gone. Runs by hand, every night, and whenever the database files change.
+#
+# Secret (repository Settings, Secrets and variables, Actions):
+#   NEON_DATABASE_URL  the Neon project's POOLED connection string. The direct
+#                      address (without -pooler) is worked out here.
+#
+# Never: print the secret, or point this at a database that holds anything real.
+name: Neon demo database
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mascap-app/db/**'
+      - 'apps/mascap-app/seed/**'
+      - '.github/workflows/neon-build.yml'
+concurrency: neon-build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+    steps:
+      - name: Is the secret saved?
+        id: ready
+        run: |
+          if [ -z "$NEON_DATABASE_URL" ]; then
+            echo "NEON_DATABASE_URL is not saved yet, so nothing was built."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'yes'
+      - name: MASCAP database
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          # A session that lasts (the made up data needs one) is the direct address, not the pooled one.
+          DIRECT="${NEON_DATABASE_URL//-pooler/}"
+          bash apps/mascap-app/db/build.sh "$DIRECT" mascap

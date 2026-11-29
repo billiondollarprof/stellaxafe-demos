@@ -8,6 +8,8 @@
 #   CLOUDFLARE_API_TOKEN   the "stellaxafe-demos deploy" key (Workers edit,
 #                          stellaxafe.com DNS edit), StellaXafe account only
 #   CLOUDFLARE_ACCOUNT_ID  the StellaXafe account ID
+#   NEON_DATABASE_URL      the Neon project's pooled connection string; it is
+#                          handed to the Worker as its own secret here
 #
 # Never: print a secret, or deploy anything but the files in this repository.
 name: Deploy
@@ -23,8 +25,9 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
     steps:
-      # 1. Until both secrets are saved there is nothing to deploy to: say so and stop green.
+      # 1. Until the Cloudflare secrets are saved there is nothing to deploy to: say so and stop green.
       - name: Are the secrets saved?
         id: ready
         run: |
@@ -40,11 +43,23 @@ jobs:
         if: steps.ready.outputs.go == 'yes'
         with:
           node-version: 22
+      - name: Install
+        if: steps.ready.outputs.go == 'yes'
+        run: npm install --no-audit --no-fund
       # 2. Deploy the Worker and every demo folder.
       - name: Deploy
         if: steps.ready.outputs.go == 'yes'
-        run: npx --yes wrangler@4 deploy
-      # 3. Check each address answers before calling it done (a new address can take a few minutes).
+        run: npx wrangler deploy
+      # 3. Give the Worker the demo database's address (its own secret, never in the code).
+      - name: Connect the Worker to Neon
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          if [ -n "$NEON_DATABASE_URL" ]; then
+            printf '%s' "$NEON_DATABASE_URL" | npx wrangler secret put NEON_DATABASE_URL
+          else
+            echo "NEON_DATABASE_URL is not saved: the app demo has no database yet."
+          fi
+      # 4. Check each address answers before calling it done (a new address can take a few minutes).
       - name: Check the demos answer
         if: steps.ready.outputs.go == 'yes'
         run: |
@@ -57,3 +72,18 @@ jobs:
             echo "$url answered: $ok"
             [ "$ok" = yes ] || exit 1
           done
+      # 5. The app demo's database answers as a made up Front Desk person.
+      - name: Check the demo database answers
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          if [ -z "$NEON_DATABASE_URL" ]; then echo "No database address: skipped"; exit 0; fi
+          TOKEN=$(node -e "const b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');const n=Math.floor(Date.now()/1000);console.log(b({alg:'none',typ:'JWT'})+'.'+b({sub:'00000000-0000-0000-0000-0000000d0001',role:'authenticated',amr:[{method:'otp',timestamp:n}]})+'.demo')")
+          # The database may still be being built by "Neon demo database": wait for it, up to 6 minutes.
+          for i in $(seq 1 24); do
+            code=$(curl -s -o /tmp/answer.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "https://mascap-app.stellaxafe.com/rest/v1/staff?select=full_name,role&id=eq.00000000-0000-0000-0000-0000000d0001" || true)
+            echo "try $i: $code $(head -c 200 /tmp/answer.json)"
+            if grep -q "Joy Okoro" /tmp/answer.json; then echo "The demo database answers."; exit 0; fi
+            sleep 15
+          done
+          echo "The demo database did not answer."
+          exit 1

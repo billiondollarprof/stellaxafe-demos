@@ -23,7 +23,7 @@ import styles from '@/components/auth/Auth.module.css'
 import { useRightPage } from '@/lib/auth/routes'
 import { useAuth } from '@/lib/auth/session'
 import { BRAND } from '@/lib/brand/brand'
-import { demoSession, prepareDemo, resetDemo } from '@/lib/demo/backend'
+import { demoSession, prepareDemo } from '@/lib/demo/backend'
 
 // ===== 1. The made up people, one per role =====
 const PEOPLE = [
@@ -100,7 +100,6 @@ export default function DemoSignInPage() {
   const [busy, setBusy] = useState(false)
   const [chosen, setChosen] = useState(PEOPLE[0].id)
   const picked = PEOPLE.find((person) => person.id === chosen) ?? PEOPLE[0]
-  const [resetting, setResetting] = useState(false)
   // How far the demo is with getting ready (0 to 100). It starts the moment
   // this screen shows, so most of it is done before a role is picked
   // (Anthony, 2026-11-28: "it took long to open").
@@ -109,6 +108,12 @@ export default function DemoSignInPage() {
     void prepareDemo(setPercent)
   }, [])
   const ready = percent >= 100
+  // The bar only appears when the wake-up takes more than a moment.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 700)
+    return () => clearTimeout(timer)
+  }, [])
 
   if (auth.status === 'ready') return <AppLoading />
 
@@ -130,7 +135,7 @@ export default function DemoSignInPage() {
             2026-11-28: "make the progress bar more visible... tell the person
             to hold on... the reason it's taking long is because this is a
             demo") ----- */}
-        {!ready ? (
+        {!ready && slow ? (
           <div role="status" style={{ display: 'grid', gridTemplateColumns: '36px 1fr', gap: 12, alignItems: 'center', padding: '14px 14px', borderRadius: 16, background: '#f4f7fd', border: '1px solid #dce6f7', marginBottom: 18 }}>
             <span style={{ width: 36, height: 36, borderRadius: 12, display: 'grid', placeItems: 'center', background: '#1f5fd0', color: '#fff' }}>
               <Icon d={ICON.download} />
@@ -144,7 +149,7 @@ export default function DemoSignInPage() {
                 <span style={{ display: 'block', height: '100%', width: `${Math.max(4, percent)}%`, borderRadius: 99, background: 'linear-gradient(90deg, #1f5fd0, #c8102e)', transition: 'width .4s ease' }} />
               </span>
               <small style={{ color: '#5b6782', lineHeight: 1.45 }}>
-                The demo loads onto your phone, first time only. A fast network helps.
+                The demo database is waking up. This takes a moment, and a fast network helps.
               </small>
             </span>
           </div>
@@ -193,23 +198,10 @@ export default function DemoSignInPage() {
         {/* ----- 4d. Three small facts, with icons, instead of a paragraph ----- */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 20, paddingTop: 16, borderTop: '1px solid #e8edf5' }}>
           <Fact icon={ICON.shield} text="Made up patients" />
-          <Fact icon={ICON.phone} text="Saved on this phone" />
+          <Fact icon={ICON.again} text="Resets every night" />
           <Fact icon={ICON.key} text="PIN 1234" />
         </div>
 
-        <button
-          className={`${styles.button} ${styles.quiet}`}
-          disabled={resetting}
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}
-          onClick={async () => {
-            setResetting(true)
-            await resetDemo()
-            window.location.reload()
-          }}
-        >
-          <Icon d={ICON.again} size={16} />
-          {resetting ? 'Starting again…' : 'Start the demo again'}
-        </button>
       </section>
       <nav className={styles.legalLinks} aria-label="Privacy and terms">
         <Link href="/privacy/">Privacy Policy</Link>
