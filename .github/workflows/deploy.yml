@@ -65,8 +65,10 @@ jobs:
         run: |
           for url in https://mascap-web.stellaxafe.com/ https://mascap-app.stellaxafe.com/sign-in/; do
             ok=no
-            for i in $(seq 1 30); do
-              if curl -fsS -o /dev/null "$url"; then ok=yes; break; fi
+            for i in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -A 'Mozilla/5.0 (deploy check)' "$url" || true)
+              echo "$url try $i: $code"
+              case "$code" in 2*|3*) ok=yes; break ;; esac
               sleep 10
             done
             echo "$url answered: $ok"
