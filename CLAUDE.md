@@ -41,3 +41,26 @@ read that humanizer"). It lives in the Rhema repository at
 `main` deploys (Cloudflare builds it on every push once the repository is
 connected). Look at every change in a browser at phone and desktop widths,
 and press every button, before it goes to `main`.
+
+## Known red: the deploy's "Check the demo database answers" step
+
+Do not fix this, and do not soften or remove the check without Anthony's word
+(Anthony, 2026-11-29: "even if I do not change it, everything is still fine").
+
+- **What it is.** After each deploy, GitHub's computer asks the app demo's
+  address for data (`/rest/v1/...`). Cloudflare's bot protection answers
+  GitHub's computers with a "Just a moment..." check (HTTP 403), so that step
+  ends red. Real phones and browsers pass.
+- **Why it is fine.** The "Neon demo database" job is green and proves the
+  database holds the made up data, and browser tests on the live address pass
+  (sign in, register, send to a room, lab request, payment). The deploy itself
+  succeeds: only the last check shows red.
+- **Why it is left.** These are demos, not the hospital's real system. When a
+  hospital becomes a real client, its app moves to its own Cloudflare account
+  and its own Supabase project, where this demo setup does not apply.
+- **If Anthony ever wants it green:** in Cloudflare, domain stellaxafe.com,
+  Security, Security rules, a custom rule with Hostname = mascap-app.stellaxafe.com
+  and URI Path starts with /rest/v1, action Skip (the bot protections). The
+  Cloudflare key in GitHub does not cover that setting, so he does it by hand.
+- **Do not "fix" it by** making the step a warning, ending it with `exit 0`,
+  or deleting it. A check that cannot fail is not a check.

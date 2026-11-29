@@ -75,6 +75,10 @@ jobs:
             [ "$ok" = yes ] || exit 1
           done
       # 5. The app demo's database answers as a made up Front Desk person.
+      # KNOWN RED (Anthony, 2026-11-29): Cloudflare's bot protection answers GitHub's
+      # computers with a 403 "Just a moment" check on /rest/v1, so this step ends red
+      # although the demo works for real phones. Left as it is on purpose: see
+      # "Known red" in CLAUDE.md before touching it.
       - name: Check the demo database answers
         if: steps.ready.outputs.go == 'yes'
         run: |
