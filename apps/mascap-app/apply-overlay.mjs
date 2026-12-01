@@ -51,12 +51,24 @@ change(
 // A demo screen locks after 12 hours, not 15 minutes (the PIN is 1234 anyway).
 change('web/lib/auth/config.ts', 'export const LOCK_AFTER_MS = 15 * 60 * 1000', 'export const LOCK_AFTER_MS = 12 * 60 * 60 * 1000')
 
-// MASCAP's real public name, logo and head office.
+// The hospital: MASCAP unless the build says otherwise (DEMO_KEY, DEMO_NAME,
+// DEMO_SHORT, DEMO_INITIALS, DEMO_ADDRESS). MASCAP is already a brand in the
+// Rhema app, so it is changed. A new hospital is added beside the others.
+const key = process.env.DEMO_KEY ?? 'mascap'
+if (key === 'mascap') {
 change(
   'web/lib/brand/brand.ts',
   "    name: 'MASCAP Medical Centre',\n    short: 'MASCAP',\n    initials: 'MA',\n    address: '',",
   "    name: 'MASCAP Hospitals',\n    short: 'MASCAP',\n    initials: null,\n    address: '34 Adeola Road, Sapele, Delta State',",
 )
+} else {
+  const quote = (text) => JSON.stringify(text ?? '').slice(1, -1).replace(/'/g, "\\'")
+  change(
+    'web/lib/brand/brand.ts',
+    '  // Pitched 2026-11-24 (Anthony: "Okay, now change to Jerou hospital").',
+    `  ${key}: {\n    key: '${key}',\n    name: '${quote(process.env.DEMO_NAME)}',\n    short: '${quote(process.env.DEMO_SHORT)}',\n    initials: '${quote(process.env.DEMO_INITIALS)}',\n    address: '${quote(process.env.DEMO_ADDRESS)}',\n  },\n  // Pitched 2026-11-24 (Anthony: "Okay, now change to Jerou hospital").`,
+  )
+}
 
 // The install card: two equal buttons, Install and Not now (Anthony,
 // 2026-11-28: "two buttons side by side... a border button"). The call

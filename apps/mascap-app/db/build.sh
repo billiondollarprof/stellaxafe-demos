@@ -10,7 +10,7 @@
 # migration, then the made up data (../seed). Run nightly by
 # .github/workflows/neon-build.yml so "today" is always today.
 #
-# Usage: db/build.sh <direct admin connection url> <database name>
+# Usage: db/build.sh <direct admin connection url> <database name> [number prefix, default MCP]
 #   "direct" = the Neon address WITHOUT -pooler (the pooled address cannot
 #   keep one session, which the made up data needs).
 #
@@ -21,6 +21,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ADMIN_URL="${1:?Give the direct connection url}"
 DB="${2:?Give the database name}"
+# The made up patients' number prefix: MCP for MASCAP, OBH for Obule.
+PREFIX="${3:-MCP}"
+[[ "$PREFIX" =~ ^[A-Z]{2,4}$ ]] || { echo "Prefix: 2 to 4 capital letters"; exit 2; }
 [[ "$DB" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "Database name: lower case letters, numbers and _"; exit 2; }
 
 # The same address, pointing at the demo's own database.
@@ -46,7 +49,16 @@ echo "== Migrations"
 for file in "$HERE"/migrations/*.sql; do run "$DB_URL" "$file"; done
 
 echo "== Made up data"
-for file in "$HERE"/../seed/*.sql; do run "$DB_URL" "$file"; done
+for file in "$HERE"/../seed/*.sql; do
+  # The numbers file names the prefix; every other file loads as it is.
+  if [ "$(basename "$file")" = 05-mascap-numbers.sql ]; then
+    sed "s/MCP-/$PREFIX-/" "$file" > "$HERE/.numbers.tmp.sql"
+    run "$DB_URL" "$HERE/.numbers.tmp.sql"
+    rm -f "$HERE/.numbers.tmp.sql"
+  else
+    run "$DB_URL" "$file"
+  fi
+done
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -At -c "select 'patients: ' || count(*) from public.patients" -c "select 'staff: ' || count(*) from public.staff"
 echo "== Done: $DB"

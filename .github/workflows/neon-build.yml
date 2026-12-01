@@ -48,3 +48,4 @@ jobs:
           # A session that lasts (the made up data needs one) is the direct address, not the pooled one.
           DIRECT="${NEON_DATABASE_URL//-pooler/}"
           bash apps/mascap-app/db/build.sh "$DIRECT" mascap
+          bash apps/mascap-app/db/build.sh "$DIRECT" obule OBH

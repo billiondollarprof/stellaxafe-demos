@@ -27,5 +27,6 @@
   "routes": [
     { "pattern": "mascap-web.stellaxafe.com", "custom_domain": true },
     { "pattern": "mascap-app.stellaxafe.com", "custom_domain": true },
+    { "pattern": "obule-app.stellaxafe.com", "custom_domain": true },
   ],
 }

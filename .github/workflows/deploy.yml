@@ -63,7 +63,7 @@ jobs:
       - name: Check the demos answer
         if: steps.ready.outputs.go == 'yes'
         run: |
-          for url in https://mascap-web.stellaxafe.com/ https://mascap-app.stellaxafe.com/sign-in/; do
+          for url in https://mascap-web.stellaxafe.com/ https://mascap-app.stellaxafe.com/sign-in/ https://obule-app.stellaxafe.com/sign-in/; do
             ok=no
             for i in $(seq 1 12); do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -A 'Mozilla/5.0 (deploy check)' "$url" || true)
