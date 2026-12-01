@@ -50,6 +50,14 @@ jobs:
       - name: Deploy
         if: steps.ready.outputs.go == 'yes'
         run: npx wrangler deploy
+      # 2b. The StellaXafe Google connector (connect/): its tests first, then its own Worker.
+      # Its two Google secrets are saved once in Cloudflare and survive every deploy.
+      - name: Test the Google connector
+        if: steps.ready.outputs.go == 'yes'
+        run: node --test connect/connect.test.mjs
+      - name: Deploy the Google connector
+        if: steps.ready.outputs.go == 'yes'
+        run: npx wrangler deploy -c connect/wrangler.jsonc
       # 3. Give the Worker the demo database's address (its own secret, never in the code).
       - name: Connect the Worker to Neon
         if: steps.ready.outputs.go == 'yes'

@@ -36,6 +36,16 @@ read that humanizer"). It lives in the Rhema repository at
   addresses, phone numbers and its real public reviews, quoted as written.
   Never a real patient.
 
+## The Google connector (not a demo)
+
+`connect/` is the StellaXafe Google connector at connect.stellaxafe.com
+(Anthony, 2026-12-01). It is NOT a demo: it carries real hospitals' Google
+keys for their monthly Drive copy, so it stores nothing, logs nothing, and
+sends a result only to an address listed in `ALLOWED_RETURNS`. Its two Google
+secrets live in Cloudflare (Worker `stellaxafe-connect`), never in this repo.
+Tests: `npm test`. To add a hospital, add its address to `ALLOWED_RETURNS`.
+The demos above stay made up data only.
+
 ## Branches
 
 `main` deploys (Cloudflare builds it on every push once the repository is

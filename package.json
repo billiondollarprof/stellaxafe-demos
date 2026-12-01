@@ -2,6 +2,7 @@
   "name": "stellaxafe-demos",
   "private": true,
   "type": "module",
+  "scripts": { "test": "node --test connect/connect.test.mjs" },
   "description": "Hospital demos for StellaXafe: one Cloudflare Worker, one Neon database per hospital.",
   "dependencies": {
     "@neondatabase/serverless": "1.2.2"

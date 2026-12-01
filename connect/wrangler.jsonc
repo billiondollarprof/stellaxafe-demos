@@ -1,0 +1,22 @@
+// connect/wrangler.jsonc: the StellaXafe Google connector (connect/src/index.js).
+//
+// Why: Anthony, 2026-12-01. One Google app for every hospital's monthly Drive
+// copy, so a new hospital needs no Google key of its own.
+//
+// To add a hospital: add its app address to ALLOWED_RETURNS (exactly, https,
+// no slash at the end), then push to main. That is all.
+//
+// The Google app's two secrets, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, are
+// NEVER written here. They are saved once in Cloudflare (this Worker,
+// Settings, Variables and Secrets, type Secret), and a deploy keeps them.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "stellaxafe-connect",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "connect.stellaxafe.com", "custom_domain": true }],
+  "vars": {
+    "ALLOWED_RETURNS": "https://rhemamedical.app,https://testing.rhemamedical.app"
+  }
+}
