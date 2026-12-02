@@ -1,0 +1,3 @@
+# key|name|short|initials|address        (one demo app per line; mascap uses its own logo)
+mascap|MASCAP Hospitals|MASCAP||34 Adeola Road, Sapele, Delta State
+obule|Obule Hospital|Obule|OH|
