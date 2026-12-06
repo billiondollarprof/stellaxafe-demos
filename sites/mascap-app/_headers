@@ -8,8 +8,13 @@
 #     talk to itself and Supabase. A script slipped in from elsewhere does
 #     not run, and no other site may show this app inside a frame
 #     (frame-ancestors), so nobody can trick a nurse into clicking through
-#     a disguised page. 'unsafe-inline' is needed by the Next.js build.
-#   Strict-Transport-Security: always https, never plain http.
+#     a disguised page.
+#     Request 284 (2026-12-06): scripts/headers-finish.mjs runs after the
+#     build and swaps 'unsafe-inline' in script-src for the fingerprint of
+#     each inline script the build wrote, and *.supabase.co for this site's
+#     own project. Styles keep 'unsafe-inline' (React writes style="...").
+#   Strict-Transport-Security: always https, never plain http, for this
+#     address and every address under it (includeSubDomains).
 #   X-Content-Type-Options: a file is only ever treated as what it says.
 #   Referrer-Policy: other sites never see which screen a link came from.
 #   Permissions-Policy: no microphone or location; camera only for this app.
@@ -20,7 +25,7 @@
 /*
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
-  Strict-Transport-Security: max-age=31536000
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
