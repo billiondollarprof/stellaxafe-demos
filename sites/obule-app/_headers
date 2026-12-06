@@ -13,6 +13,8 @@
 #     build and swaps 'unsafe-inline' in script-src for the fingerprint of
 #     each inline script the build wrote, and *.supabase.co for this site's
 #     own project. Styles keep 'unsafe-inline' (React writes style="...").
+#     challenges.cloudflare.com: Cloudflare Turnstile, the robot check before
+#     an email code is sent (web/lib/auth/robot-check.ts, request 284).
 #   Strict-Transport-Security: always https, never plain http, for this
 #     address and every address under it (includeSubDomains).
 #   X-Content-Type-Options: a file is only ever treated as what it says.
@@ -24,7 +26,7 @@
 # Never: loosen these to make a new feature work without saying why here.
 /*
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob: https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
