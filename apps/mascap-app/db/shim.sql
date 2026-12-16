@@ -24,6 +24,12 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role nologin bypassrls;
   end if;
+  -- Supabase's web gateway connects as authenticator. Rhema's PIN lock on the
+  -- server (request 328) gives it a setting; the demo's own Worker does not
+  -- use it, but the role must exist for that migration to run (2026-12-16).
+  if not exists (select 1 from pg_roles where rolname = 'authenticator') then
+    create role authenticator nologin;
+  end if;
 end $$;
 
 -- Supabase's sign in service connects as supabase_auth_admin and adds
