@@ -46,7 +46,13 @@ run "$DB_URL" "$HERE/shim.sql"
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "grant anon, authenticated, service_role to current_user"
 
 echo "== Migrations"
-for file in "$HERE"/migrations/*.sql; do run "$DB_URL" "$file"; done
+# Each migration as Rhema wrote it, except the setting for Supabase's web
+# gateway (the role authenticator, Rhema request 328). The demo has no such
+# gateway, its own Worker answers instead, and Neon refuses the setting
+# (2026-12-16). Everything else in the file runs unchanged.
+for file in "$HERE"/migrations/*.sql; do
+  sed '/^alter role authenticator set /d' "$file" | psql "$DB_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f -
+done
 
 echo "== Made up data"
 for file in "$HERE"/../seed/*.sql; do
